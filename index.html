@@ -774,9 +774,9 @@ const U={
   nia:    {n:'니아',tr:['지휘관'],c:3,o:'파푸니카',j:'서포터',hp:720,atk:46,as:.65,rg:3,ar:25,mp:60,sk:'노을의 노래',sd:'아군 전체를 170 회복시키고 3초간 받는 피해를 15% 줄입니다.'},
   shana:  {n:'샤나',c:2,o:'파푸니카',j:'전사',hp:700,atk:56,as:.8,rg:1,ar:35,mp:70,sk:'자경단의 칼날',sd:'주변 1칸의 적에게 공격력의 210% 피해를 줍니다. 이 스킬로 적을 처치하면 마나 30 회복.'},
   nagi:   {n:'나기',c:1,o:'파푸니카',j:'서포터',hp:460,atk:40,as:.7,rg:3,ar:15,mp:60,sk:'바다의 축복',sd:'체력이 가장 낮은 아군 2명을 130 회복시키고, 가장 멀리 있는 적에게 물의 정령을 날려 공격력의 160% 마법 피해를 줍니다.'},
-  tien:   {n:'티엔',c:3,o:'엘가시아',j:'전사·탱커',js:['전사','탱커'],hp:930,atk:62,as:.72,rg:1,ar:50,mp:70,sk:'버서크 퓨리',sd:'들고 있던 검에 빛의 기운을 응축시켜 대상을 강타해 공격력의 300% 피해를 주고 1초 기절시킵니다(군단장·보스 제외). 3초간 받는 피해 -20%.'},
+  tien:   {n:'티엔',c:3,o:'엘가시아',j:'전사·탱커',js:['전사','탱커'],hp:950,atk:66,as:.72,rg:1,ar:50,mp:70,sk:'버서크 퓨리',sd:'들고 있던 검에 빛의 기운을 응축시켜 대상을 강타해 공격력의 300% 피해를 주고 1초 기절시킵니다(군단장·보스 제외). 3초간 받는 피해 -20%.'},
   azakiel:{n:'아자키엘',tr:['지휘관'],c:4,o:'엘가시아',j:'서포터',hp:880,atk:52,as:.65,rg:3,ar:35,mp:80,sk:'빛의 결계',sd:'아군 전체에 최대 체력 14/17/20%(성급별) 보호막. 엘가시아 기물은 보호막 30% 추가 + 3/3.3/3.6초 동안 기절·혼란 등 상태이상 면역. [빛의 날개] 아자키엘과 전용 무기의 성급 합이 5 이상이면 보호막 ×1.35, 상태이상 면역이 아군 전체로 확대되고 지휘 범위가 주위 8칸으로 넓어집니다.'},
-  lauriel:{n:'라우리엘',tr:['빛의 눈'],c:5,o:'엘가시아',j:'마법사',hp:1000,atk:80,as:.7,rg:3,ar:35,mp:85,sk:'절대자',sk2:'빛과 그림자',sd:'[절대자] 체력이 가장 높은 적 주변 3×3에 심판의 빛을 내려 공격력의 300% 마법 피해. [빛과 그림자 · 체력 50% 미만에서 전환] 주위 2칸의 모든 적에게 공격력의 230% 마법 피해와 1초 기절(군단장·보스 제외), 입힌 피해의 30%만큼 회복.'},
+  lauriel:{n:'라우리엘',tr:['빛의 눈'],c:5,o:'엘가시아',j:'마법사',hp:1000,atk:86,as:.7,rg:3,ar:35,mp:80,sk:'절대자',sk2:'빛과 그림자',sd:'[절대자] 체력이 가장 높은 적 주변 3×3에 심판의 빛을 내려 공격력의 330% 마법 피해. [빛과 그림자 · 체력 50% 미만에서 전환] 주위 2칸의 모든 적에게 공격력의 230% 마법 피해와 1초 기절(군단장·보스 제외), 입힌 피해의 30%만큼 회복.'},
   albion: {n:'알비온',tr:['신수'],c:5,o:'파푸니카',j:'마법사',hp:950,atk:76,as:.7,rg:3,ar:35,mp:90,sk:'천뢰의 날개',sd:'적이 가장 밀집한 3×3에 낙뢰를 내려 공격력의 280% 마법 피해를 주고, 무작위 적 3명에게 번개가 튀어 각각 공격력의 120% 마법 피해를 줍니다. [신수] 니아와 함께 있으면 활성.'},
   liru:   {n:'리루',c:1,o:'파푸니카',j:'탱커',hp:600,atk:42,as:.6,rg:1,ar:40,mp:70,sk:'파도 방벽',sd:'자신에게 최대 체력 18% 보호막, 주변 1칸 아군에게 보호막 80을 부여합니다.'},
   // ── 림레이크 ──
@@ -1845,7 +1845,7 @@ function castImpl(u,t){
         let dealt=0; for(const e of F)if(dist(e,u)<=2){ const h0=e.hp+e.shield; hurt(u,e,u.atk*2.3,{mag:1}); dealt+=Math.max(0,h0-(e.hp+e.shield)); if(e.alive&&!e.boss&&!e.legion)e.stun=Math.max(e.stun,1); FX.burst(e,10,Math.random()<.5?'#ffe9a8':'#6a4aa8',3.5,.09); }
         if(dealt>0)heal(u,dealt*.3); break; }
       const best=F.slice().sort((p,q)=>q.hp-p.hp)[0]||t, c=P(best); FX.magic(c,1.6,'#ffd76a',1); FX.sky(c,'#fff6d0',.14); FX.pillar(c,'#ffffff',1.4,4.6,.9); FX.ring(c,0,1.8,'#ffe9a8',.18); FX.burst(c,30,'#ffd76a',6,.13); FX.shake(1.8);
-      for(const e of F)if(Math.abs(e.x-best.x)<=1&&Math.abs(e.y-best.y)<=1)hurt(u,e,u.atk*3,{mag:1}); break; }
+      for(const e of F)if(Math.abs(e.x-best.x)<=1&&Math.abs(e.y-best.y)<=1)hurt(u,e,u.atk*3.3,{mag:1}); break; }
     case 'sasha':{ FX.magic(u,1.3,'#ffb347',1); FX.ring(u,.1,1.6,'#ffd08a',.16); FX.burst(u,26,'#ff9a3a',5,.12); FX.debris(u,10,'#c9ced8'); FX.shake(1.4);
       for(const e of F)if(dist(e,u)<=1){ hurt(u,e,u.atk*2.2); if(!e.boss&&!e.legion)e.stun=Math.max(e.stun,1); FX.burst(e,10,'#ffd08a',3.5,.09); }
       const sh=addShield(u,u.maxHp*.15); fxText(cx(u),cy(u)+.3,'보호막 +'+Math.round(sh),'heal');
