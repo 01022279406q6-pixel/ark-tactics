@@ -1980,14 +1980,14 @@ function habaekGrow(k){ const map=HARDLIKE()?{abrel:2,illiakan:3,kamen:4}:{biaki
 function addScore(n,why){ if(!HELL())return; S.score=(S.score||0)+n; if(why)S.log.unshift((n>0?'+':'')+n+'점 · '+why); }
 // ── 랭킹: Firebase(Firestore) 온라인 랭킹. FB_CFG 미설정·연결 실패 시 이 브라우저 로컬 기록으로 대체 ──
 // Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹) 의 firebaseConfig 값을 그대로 붙여 넣으세요 (공개용 설정값이라 코드에 있어도 됩니다)
-const FB_CFG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
-const FBV='10.12.2';
+const FB_CFG={apiKey:'AIzaSyCscc9K2a8DGN93BQpXeD0W_tIhc4EuxII',authDomain:'arktactics-ranksys.firebaseapp.com',projectId:'arktactics-ranksys',storageBucket:'arktactics-ranksys.firebasestorage.app',messagingSenderId:'910285738884',appId:'1:910285738884:web:f870764fe70ba5dcc683d1'};
+const FBV='10.12.2'; // vendor 번들 버전
 let fbP=null;
 function fb(){
   if(!FB_CFG.projectId||!FB_CFG.apiKey)return Promise.resolve(null);
   if(fbP)return fbP;
-  const B='https://www.gstatic.com/firebasejs/'+FBV+'/';
-  const go=(async()=>{ const [A,F,Au]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-firestore.js'),import(B+'firebase-auth.js')]);
+  // Firebase SDK(app·auth·firestore 필요한 함수만)를 vendor/firebase-rank.js 로 묶어 함께 배포
+  const go=(async()=>{ const F=await import(new URL('vendor/firebase-rank.js',location.href).href), A=F, Au=F;
     const app=A.initializeApp(FB_CFG), auth=Au.getAuth(app); const cred=await Au.signInAnonymously(auth);
     return {F,db:F.getFirestore(app),uid:cred.user.uid}; })();
   fbP=Promise.race([go,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),9000))]).catch(e=>{ console.warn('랭킹 서버 연결 실패',e); fbP=null; return null; });
