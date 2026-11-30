@@ -1988,8 +1988,9 @@ function fb(){
   if(fbP)return fbP;
   // Firebase SDK(app·auth·firestore 필요한 함수만)를 vendor/firebase-rank.js 로 묶어 함께 배포
   const go=(async()=>{ const F=await import(new URL('vendor/firebase-rank.js',location.href).href), A=F, Au=F;
-    const app=A.initializeApp(FB_CFG), auth=Au.getAuth(app); const cred=await Au.signInAnonymously(auth);
-    return {F,db:F.getFirestore(app),uid:cred.user.uid}; })();
+    const app=A.initializeApp(FB_CFG), auth=Au.getAuth(app); let uid=null;
+    try{ uid=(await Au.signInAnonymously(auth)).user.uid; }catch(e){ console.warn('익명 로그인 실패 — 랭킹 읽기만 가능',e); }
+    return {F,db:F.getFirestore(app),uid}; })();
   fbP=Promise.race([go,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),9000))]).catch(e=>{ console.warn('랭킹 서버 연결 실패',e); fbP=null; return null; });
   return fbP; }
 const FAKE_HELL=[['카단의검',98400],['로헨델엘프',91200],['베른의기사',86500],['모코코수집가',79300],['파푸니카서퍼',72800],['아만팬클럽',64100],['실린궁수',57600],['루테란용병',49900],['애니츠무사',41200],['슈샤이어곰',33700]].map(([n,s])=>({n,s,fake:1}));
@@ -2000,7 +2001,7 @@ const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 function myNick(){ return lsJ('arcNick','')||''; }
 function myBest(){ return Math.max(0,...lsJ('arcRankHell',[]).map(x=>x.s),...lsJ('arcHellScores',[]).map(x=>x.s||0)); }
 function bumpPlays(m){ const p=lsJ('arcPlays',{hard:0,hell:0}); p[m]=(p[m]||0)+1; lsS('arcPlays',p);
-  fb().then(f=>{ if(!f)return; const {F,db,uid}=f, I=F.increment;
+  fb().then(f=>{ if(!f||!f.uid)return; const {F,db,uid}=f, I=F.increment;
     return F.setDoc(F.doc(db,'plays',uid),{n:myNick()||'',hard:I(m==='hard'?1:0),hell:I(m==='hell'?1:0),total:I(1),ts:F.serverTimestamp()},{merge:true}); }).catch(e=>console.warn('플레이 기록 실패',e)); }
 // 로컬 대체용
 function hellBoardLocal(){ const mine=lsJ('arcRankHell',[]); return [...mine,...FAKE_HELL].sort((a,b)=>b.s-a.s||(a.fake?1:0)-(b.fake?1:0)); }
@@ -2019,7 +2020,7 @@ async function renderRank(t){ rankTab=t; document.querySelectorAll('#rankPanel .
       if(t==='score'){ const L=await hellTop(f), best=myBest(); const rk=best?await hellRankOf(f,best):0; if(rankTab!==t)return;
         body.innerHTML='<div class="mine">내 최고 기록: <b>'+(best?best.toLocaleString()+'점':'없음')+'</b>'+(myNick()?' · '+escH(myNick()):'')+(best?' · 전체 <b>'+rk+'위</b> 상당':'')+'</div>'+rowsScore(L); }
       else{ const {F,db,uid}=f; const snap=await F.getDocs(F.query(F.collection(db,'plays'),F.orderBy('total','desc'),F.limit(10))); const L=[]; snap.forEach(d=>L.push({...d.data(),me:d.id===uid}));
-        const md=await F.getDoc(F.doc(db,'plays',uid)), me=md.exists()?md.data():{hard:0,hell:0,total:0};
+        const md=uid?await F.getDoc(F.doc(db,'plays',uid)):null, me=md&&md.exists()?md.data():{hard:0,hell:0,total:0};
         const rk=me.total?(await F.getCountFromServer(F.query(F.collection(db,'plays'),F.where('total','>',me.total)))).data().count+1:0; if(rankTab!==t)return;
         body.innerHTML='<div class="mine">내 플레이 횟수: 확장 <b>'+(me.hard||0)+'</b> · 헬 <b>'+(me.hell||0)+'</b> · 합계 <b>'+(me.total||0)+'</b>'+(rk?' ('+rk+'위)':'')+'</div>'+rowsPlays(L); }
       return; }
@@ -2039,7 +2040,7 @@ async function regNick(score,round){ if(nickBusy)return; const inp=$('#nickIn');
   const mine=lsJ('arcRankHell',[]); if(!mine.some(x=>x.s===score&&x.r===round&&x.n===n)){ mine.push({n,s:score,r:round,d:new Date().toISOString().slice(0,10)}); mine.sort((a,b)=>b.s-a.s); lsS('arcRankHell',mine.slice(0,20)); }
   nickBusy=true; $('#nickBox').innerHTML='<span>등록 중…</span>';
   const f=await fb();
-  try{ if(f){ const {F,db,uid}=f; await F.addDoc(F.collection(db,'hellScores'),{uid,n,s:score,r:round,d:new Date().toISOString().slice(0,10),ts:F.serverTimestamp()});
+  try{ if(f&&f.uid){ const {F,db,uid}=f; await F.addDoc(F.collection(db,'hellScores'),{uid,n,s:score,r:round,d:new Date().toISOString().slice(0,10),ts:F.serverTimestamp()});
       F.setDoc(F.doc(db,'plays',uid),{n},{merge:true}).catch(()=>{});
       const rk=await hellRankOf(f,score); $('#nickBox').innerHTML='<b style="color:var(--gold)">온라인 랭킹 '+rk+'위로 등재되었습니다!</b>'; nickBusy=false; return; } }
   catch(e){ console.warn('랭킹 등록 실패',e); }
