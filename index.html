@@ -260,13 +260,15 @@ button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 1px 0 
 #optWrap.on{display:block}
 #rankWrap{position:fixed;inset:0;z-index:96;display:none;place-items:center;background:rgba(3,3,6,.6)}
 #rankWrap.on{display:grid}
+#nickWrap{position:fixed;inset:0;z-index:120;display:none;place-items:center;background:rgba(3,3,6,.7)} #nickWrap.on{display:grid}
+#nickPanel{width:min(360px,90vw);background:linear-gradient(180deg,#1b1713,#0d0b09);border:1px solid #8a7048;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.8);padding:18px;color:#e8dcc4;text-align:center} #nickPanel h3{margin:0 0 6px;color:var(--gold)} #nickPanel p{margin:0 0 12px;font-size:12px;color:#a89a80} #nickPanel input{width:100%;box-sizing:border-box;background:#0d0b09;border:1px solid #8a7048;color:#fff;padding:8px 10px;border-radius:4px;font-size:15px;text-align:center} #nickPanel .nb{display:flex;gap:8px;margin-top:12px} #nickPanel .nb button{flex:1;padding:8px}
 #rankPanel{width:min(520px,92vw);max-height:90dvh;overflow:auto;background:linear-gradient(180deg,#1b1713,#0d0b09);border:1px solid #8a7048;border-radius:6px;box-shadow:inset 0 0 0 3px rgba(138,112,72,.18),0 10px 40px rgba(0,0,0,.8);padding:16px 18px;color:#e8dcc4}
 #rankPanel h3{margin:0 0 10px;color:var(--gold)}
 #rankPanel .rtabs{display:flex;gap:6px;margin-bottom:10px} #rankPanel .rtabs button{flex:1;padding:6px;font-size:12px} #rankPanel .rtabs button.on{border-color:var(--gold)!important;color:#fff3d0!important;box-shadow:0 0 8px rgba(232,193,112,.5)}
 #rankPanel table{width:100%;border-collapse:collapse;font-size:13px} #rankPanel td,#rankPanel th{padding:5px 6px;border-bottom:1px solid rgba(138,112,72,.25);text-align:left} #rankPanel th{color:#a89a80;font-weight:600;font-size:11px}
 #rankPanel tr.me td{color:#ffe0a0;background:rgba(232,193,112,.12);font-weight:700} #rankPanel td.num{text-align:right;font-variant-numeric:tabular-nums}
 #rankPanel .mine{margin:10px 0 4px;padding:8px 10px;border:1px solid rgba(232,193,112,.4);border-radius:5px;background:rgba(232,193,112,.07);font-size:13px}
-.nickReg{margin-top:10px;display:flex;gap:6px;align-items:center;justify-content:center} .nickReg input{background:#0d0b09;border:1px solid #8a7048;color:#fff;padding:5px 8px;border-radius:4px;width:140px}
+.nickReg{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center} .nickReg input{background:#0d0b09;border:1px solid #8a7048;color:#fff;padding:5px 8px;border-radius:4px;width:140px}
 .itip{margin-top:6px;padding:6px 8px;border:1px solid rgba(232,193,112,.35);border-radius:5px;background:rgba(232,193,112,.08);font-size:12px;line-height:1.5;color:#f0e2c0}
 #optQuit{background:linear-gradient(180deg,#5a1a14,#2a0a08)!important;border-color:#b0402a!important}
 #confirm{position:fixed;inset:0;z-index:98;display:none;place-items:center;background:rgba(3,3,6,.6)}
@@ -727,7 +729,8 @@ html #cells .cell.a.drop{outline:2px dashed var(--gold);outline-offset:-3px;back
     <div class="optRow"><button id="optQuit">⏻ 나가기</button><span style="flex:1"></span><button id="optHelp">? 도움말 보기</button><button id="optClose">닫기</button></div>
 </div></div>
 <div id="help"><div class="hbox" id="helpBox"></div></div>
-<div id="rankWrap"><div id="rankPanel"><h3>🏆 랭킹</h3><div class="rtabs"><button data-t="score" class="on">헬 모드 점수</button><button data-t="plays">플레이 횟수 (확장·헬)</button></div><div id="rankBody"></div><div class="optRow"><span id="rankNote" style="flex:1;font-size:11px;color:#a89a80"></span><button id="rankClose">닫기</button></div></div></div>
+<div id="rankWrap"><div id="rankPanel"><h3>🏆 랭킹</h3><div class="rtabs"><button data-t="score" class="on">헬 모드 점수</button><button data-t="plays">플레이 횟수 (확장·헬)</button></div><div id="rankBody"></div><div class="optRow"><span id="rankNote" style="flex:1;font-size:11px;color:#a89a80"></span><button id="rankNick">닉네임</button><button id="rankClose">닫기</button></div></div></div>
+<div id="nickWrap"><div id="nickPanel"><h3>닉네임 등록</h3><p>온라인 랭킹에 표시될 이름입니다 (최대 12자) · 나중에 랭킹 창에서 바꿀 수 있습니다</p><input id="nickSet" maxlength="12" placeholder="닉네임"><div class="nb"><button id="nickSave">등록</button><button id="nickLater">나중에</button></div></div></div>
 <div id="confirm"><div class="cbox"><p id="cfMsg"></p><div class="cbtn"><button id="cfYes">예</button><button id="cfNo">아니오</button></div></div></div>
 <div id="bossIntro"><img alt=""><div class="bfig" style="display:none"></div><div class="bi"><small>최종 보스</small><b></b><span></span></div></div>
 <div id="over"><div><h2 id="overTitle">모험 종료</h2><p id="overTxt"></p><button id="restartBtn">다시 시작</button></div></div>
@@ -2035,6 +2038,20 @@ $('#rankBtn').onclick=()=>{ renderRank('score'); $('#rankWrap').classList.add('o
 $('#rankClose').onclick=()=>$('#rankWrap').classList.remove('on');
 $('#rankWrap').onclick=e=>{ if(e.target.id==='rankWrap')$('#rankWrap').classList.remove('on'); };
 document.querySelectorAll('#rankPanel .rtabs button').forEach(b=>b.onclick=()=>renderRank(b.dataset.t));
+// 닉네임 설정 (첫 실행 시 등록 창, 랭킹 창·결과 화면에서 변경 가능)
+function setNick(n){ n=(n||'').trim().slice(0,12); if(!n){ toast('닉네임을 입력하세요'); return false; } lsS('arcNick',n); lsS('arcNickAsked',1);
+  fb().then(f=>{ if(f&&f.uid)return f.F.setDoc(f.F.doc(f.db,'plays',f.uid),{n},{merge:true}); }).catch(()=>{}); // 플레이 기록이 아직 없으면 첫 플레이 때 함께 저장
+  return true; }
+function openNick(first){ $('#nickSet').value=myNick(); $('#nickPanel h3').textContent=first?'환영합니다! 닉네임을 정해 주세요':'닉네임 설정'; $('#nickLater').textContent=first?'나중에':'취소'; $('#nickWrap').classList.add('on'); setTimeout(()=>$('#nickSet').focus(),50); }
+$('#nickSave').onclick=()=>{ if(setNick($('#nickSet').value)){ $('#nickWrap').classList.remove('on'); toast('닉네임: '+myNick()); if($('#rankWrap').classList.contains('on'))renderRank(rankTab); } };
+$('#nickLater').onclick=()=>{ lsS('arcNickAsked',1); $('#nickWrap').classList.remove('on'); };
+$('#nickSet').onkeydown=e=>{ if(e.key==='Enter')$('#nickSave').click(); };
+$('#rankNick').onclick=()=>openNick(false);
+if(!myNick()&&!lsJ('arcNickAsked',0))setTimeout(()=>openNick(true),400); // 이 브라우저에서 처음 실행
+// 확장 모드 결과: 닉네임 설정·변경
+function nickSaveHard(){ if(setNick($('#nickIn').value))$('#nickBox').innerHTML='<b style="color:var(--gold)">닉네임이 「'+escH(myNick())+'」(으)로 설정되었습니다</b>'; }
+function hardRecord(){ if(S.mode!=='hard')return '';
+  return '<div class="hellScore"><div id="nickBox" class="nickReg"><span>랭킹 닉네임</span><input id="nickIn" maxlength="12" placeholder="닉네임" value="'+escH(myNick())+'"><button onclick="nickSaveHard()">'+(myNick()?'변경':'등록')+'</button></div></div>'; }
 let nickBusy=false;
 async function regNick(score,round){ if(nickBusy)return; const inp=$('#nickIn'); const n=(inp.value||'').trim().slice(0,12); if(!n)return toast('닉네임을 입력하세요'); lsS('arcNick',n);
   const mine=lsJ('arcRankHell',[]); if(!mine.some(x=>x.s===score&&x.r===round&&x.n===n)){ mine.push({n,s:score,r:round,d:new Date().toISOString().slice(0,10)}); mine.sort((a,b)=>b.s-a.s); lsS('arcRankHell',mine.slice(0,20)); }
@@ -2051,7 +2068,7 @@ async function nickPrompt(sc,round){ const box=$('#nickBox'); if(!box)return;
   let tenth=0; const f=await fb();
   try{ if(f){ const L=await hellTop(f); tenth=L.length<10?0:L[9].s; } else tenth=(hellBoardLocal()[9]||{s:0}).s; }catch(e){ tenth=(hellBoardLocal()[9]||{s:0}).s; }
   if(!$('#nickBox'))return;
-  if(sc>0&&sc>tenth){ box.className='nickReg'; box.innerHTML='<span>TOP10 진입!</span><input id="nickIn" maxlength="12" placeholder="닉네임" value="'+escH(myNick())+'"><button onclick="regNick('+sc+','+round+')">랭킹 등록</button>'; }
+  if(sc>0){ box.className='nickReg'; box.innerHTML='<span>'+(sc>tenth?'TOP10 진입!':'닉네임')+'</span><input id="nickIn" maxlength="12" placeholder="닉네임" value="'+escH(myNick())+'"><button onclick="regNick('+sc+','+round+')">랭킹 등록</button>'+(sc>tenth?'':'<div style="width:100%;font-size:11px;color:#a89a80">'+(f?'온라인 ':'')+'TOP10 진입 점수: '+(tenth+1).toLocaleString()+'점 · 등록하면 내 순위가 집계됩니다</div>'); }
   else box.innerHTML='<div style="margin-top:8px;font-size:12px;color:#a89a80">'+(f?'온라인 ':'')+'TOP10 진입 점수: '+(tenth+1).toLocaleString()+'점</div>'; }
 function hellRecord(){
   if(!HELL())return '';
@@ -2063,7 +2080,7 @@ function hellRecord(){
 }
 function gameOver(title,txt){
   { const d=readSave(); if(d&&d.S.runId===S.runId){ try{localStorage.removeItem(SAVE_KEY);}catch(e){} } }
-  S.phase='over'; C=null; render(); $('#overTitle').textContent=title; $('#overTxt').innerHTML=txt+hellRecord(); $('#over').classList.add('on');
+  S.phase='over'; C=null; render(); $('#overTitle').textContent=title; $('#overTxt').innerHTML=txt+hellRecord()+hardRecord(); $('#over').classList.add('on');
 }
 // 이지 모드 승리 보상 (노말: +1골드, 경험치 2)
 function winReward(r){
