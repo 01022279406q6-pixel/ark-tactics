@@ -727,7 +727,7 @@ html #cells .cell.a.drop{outline:2px dashed var(--gold);outline-offset:-3px;back
     <div class="optRow"><button id="optQuit">⏻ 나가기</button><span style="flex:1"></span><button id="optHelp">? 도움말 보기</button><button id="optClose">닫기</button></div>
 </div></div>
 <div id="help"><div class="hbox" id="helpBox"></div></div>
-<div id="rankWrap"><div id="rankPanel"><h3>🏆 랭킹</h3><div class="rtabs"><button data-t="score" class="on">헬 모드 점수</button><button data-t="plays">플레이 횟수 (확장·헬)</button></div><div id="rankBody"></div><div class="optRow"><span style="flex:1;font-size:11px;color:#a89a80">기록은 이 브라우저에 저장됩니다</span><button id="rankClose">닫기</button></div></div></div>
+<div id="rankWrap"><div id="rankPanel"><h3>🏆 랭킹</h3><div class="rtabs"><button data-t="score" class="on">헬 모드 점수</button><button data-t="plays">플레이 횟수 (확장·헬)</button></div><div id="rankBody"></div><div class="optRow"><span id="rankNote" style="flex:1;font-size:11px;color:#a89a80"></span><button id="rankClose">닫기</button></div></div></div>
 <div id="confirm"><div class="cbox"><p id="cfMsg"></p><div class="cbtn"><button id="cfYes">예</button><button id="cfNo">아니오</button></div></div></div>
 <div id="bossIntro"><img alt=""><div class="bfig" style="display:none"></div><div class="bi"><small>최종 보스</small><b></b><span></span></div></div>
 <div id="over"><div><h2 id="overTitle">모험 종료</h2><p id="overTxt"></p><button id="restartBtn">다시 시작</button></div></div>
@@ -1978,37 +1978,87 @@ function useGrace(){
 // 하백 성장: 군단장 처치 시 성급 상승 (4성까지)
 function habaekGrow(k){ const map=HARDLIKE()?{abrel:2,illiakan:3,kamen:4}:{biakiss:2,kouku:3,kamen:4}; const st=map[k]; if(st&&(S.habaekStar||1)<st){ S.habaekStar=st; S.log.unshift('창천제일검 하백이 '+st+'성으로 성장했습니다'); toast('창천제일검 하백 '+st+'성 성장!'); } }
 function addScore(n,why){ if(!HELL())return; S.score=(S.score||0)+n; if(why)S.log.unshift((n>0?'+':'')+n+'점 · '+why); }
-// ── 랭킹 (이 브라우저 로컬 저장) ──
+// ── 랭킹: Firebase(Firestore) 온라인 랭킹. FB_CFG 미설정·연결 실패 시 이 브라우저 로컬 기록으로 대체 ──
+// Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹) 의 firebaseConfig 값을 그대로 붙여 넣으세요 (공개용 설정값이라 코드에 있어도 됩니다)
+const FB_CFG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FBV='10.12.2';
+let fbP=null;
+function fb(){
+  if(!FB_CFG.projectId||!FB_CFG.apiKey)return Promise.resolve(null);
+  if(fbP)return fbP;
+  const B='https://www.gstatic.com/firebasejs/'+FBV+'/';
+  const go=(async()=>{ const [A,F,Au]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-firestore.js'),import(B+'firebase-auth.js')]);
+    const app=A.initializeApp(FB_CFG), auth=Au.getAuth(app); const cred=await Au.signInAnonymously(auth);
+    return {F,db:F.getFirestore(app),uid:cred.user.uid}; })();
+  fbP=Promise.race([go,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),9000))]).catch(e=>{ console.warn('랭킹 서버 연결 실패',e); fbP=null; return null; });
+  return fbP; }
 const FAKE_HELL=[['카단의검',98400],['로헨델엘프',91200],['베른의기사',86500],['모코코수집가',79300],['파푸니카서퍼',72800],['아만팬클럽',64100],['실린궁수',57600],['루테란용병',49900],['애니츠무사',41200],['슈샤이어곰',33700]].map(([n,s])=>({n,s,fake:1}));
 const FAKE_PLAYS=[['모코코수집가',142,61],['카단의검',118,74],['베른의기사',97,40],['로헨델엘프',88,52],['아만팬클럽',73,19],['애니츠무사',61,22],['파푸니카서퍼',54,13],['루테란용병',42,9],['실린궁수',35,6],['슈샤이어곰',21,3]].map(([n,h,e])=>({n,hard:h,hell:e,fake:1}));
 const lsJ=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)||'null')??d; }catch(e){ return d; } };
 const lsS=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
-function bumpPlays(m){ const p=lsJ('arcPlays',{hard:0,hell:0}); p[m]=(p[m]||0)+1; lsS('arcPlays',p); }
-function hellBoard(){ const mine=lsJ('arcRankHell',[]); return [...mine,...FAKE_HELL].sort((a,b)=>b.s-a.s||(a.fake?1:0)-(b.fake?1:0)); }
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function myNick(){ return lsJ('arcNick','')||''; }
-function renderRank(t){ document.querySelectorAll('#rankPanel .rtabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); let h='';
-  if(t==='score'){ const L=hellBoard().slice(0,10), mine=lsJ('arcRankHell',[]), best=Math.max(0,...mine.map(x=>x.s),...lsJ('arcHellScores',[]).map(x=>x.s||0));
-    h='<table><tr><th>순위</th><th>닉네임</th><th class="num">점수</th><th>도달</th></tr>'+L.map((x,i)=>'<tr class="'+(x.fake?'':'me')+'"><td>'+(i+1)+'</td><td>'+x.n+'</td><td class="num">'+x.s.toLocaleString()+'</td><td>'+(x.r?x.r+'R':'-')+'</td></tr>').join('')+'</table>';
-    h='<div class="mine">내 최고 기록: <b>'+(best?best.toLocaleString()+'점':'없음')+'</b>'+(myNick()?' · '+myNick():'')+'</div>'+h; }
-  else{ const p=lsJ('arcPlays',{hard:0,hell:0}), me={n:myNick()||'나',hard:p.hard||0,hell:p.hell||0}; const L=[...FAKE_PLAYS,...((me.hard+me.hell)?[me]:[])].sort((a,b)=>(b.hard+b.hell)-(a.hard+a.hell)||(a.fake?1:0)-(b.fake?1:0));
-    const rank=L.indexOf(me)+1;
-    h='<div class="mine">내 플레이 횟수: 확장 <b>'+me.hard+'</b> · 헬 <b>'+me.hell+'</b> · 합계 <b>'+(me.hard+me.hell)+'</b>'+(rank?' ('+rank+'위)':'')+'</div><table><tr><th>순위</th><th>닉네임</th><th class="num">확장</th><th class="num">헬</th><th class="num">합계</th></tr>'+L.slice(0,10).map((x,i)=>'<tr class="'+(x.fake?'':'me')+'"><td>'+(i+1)+'</td><td>'+x.n+'</td><td class="num">'+x.hard+'</td><td class="num">'+x.hell+'</td><td class="num">'+(x.hard+x.hell)+'</td></tr>').join('')+'</table>'; }
-  $('#rankBody').innerHTML=h; }
+function myBest(){ return Math.max(0,...lsJ('arcRankHell',[]).map(x=>x.s),...lsJ('arcHellScores',[]).map(x=>x.s||0)); }
+function bumpPlays(m){ const p=lsJ('arcPlays',{hard:0,hell:0}); p[m]=(p[m]||0)+1; lsS('arcPlays',p);
+  fb().then(f=>{ if(!f)return; const {F,db,uid}=f, I=F.increment;
+    return F.setDoc(F.doc(db,'plays',uid),{n:myNick()||'',hard:I(m==='hard'?1:0),hell:I(m==='hell'?1:0),total:I(1),ts:F.serverTimestamp()},{merge:true}); }).catch(e=>console.warn('플레이 기록 실패',e)); }
+// 로컬 대체용
+function hellBoardLocal(){ const mine=lsJ('arcRankHell',[]); return [...mine,...FAKE_HELL].sort((a,b)=>b.s-a.s||(a.fake?1:0)-(b.fake?1:0)); }
+// 온라인: 상위 10명 (같은 유저의 여러 기록은 최고 기록 1개만)
+async function hellTop(f){ const {F,db}=f; const snap=await F.getDocs(F.query(F.collection(db,'hellScores'),F.orderBy('s','desc'),F.limit(60)));
+  const seen=new Set(), out=[]; snap.forEach(d=>{ const x=d.data(); if(seen.has(x.uid))return; seen.add(x.uid); out.push({...x,me:x.uid===f.uid}); }); return out.slice(0,10); }
+async function hellRankOf(f,s){ const {F,db}=f; const c=await F.getCountFromServer(F.query(F.collection(db,'hellScores'),F.where('s','>',s))); return c.data().count+1; }
+const rowsScore=L=>'<table><tr><th>순위</th><th>닉네임</th><th class="num">점수</th><th>도달</th></tr>'+(L.length?L.map((x,i)=>'<tr class="'+(x.me||(!x.fake&&x.local)?'me':'')+'"><td>'+(i+1)+'</td><td>'+escH(x.n)+'</td><td class="num">'+x.s.toLocaleString()+'</td><td>'+(x.r?x.r+'R':'-')+'</td></tr>').join(''):'<tr><td colspan="4" style="text-align:center;color:#a89a80">아직 등록된 기록이 없습니다</td></tr>')+'</table>';
+const rowsPlays=L=>'<table><tr><th>순위</th><th>닉네임</th><th class="num">확장</th><th class="num">헬</th><th class="num">합계</th></tr>'+(L.length?L.map((x,i)=>'<tr class="'+(x.me?'me':'')+'"><td>'+(i+1)+'</td><td>'+escH(x.n||'익명')+'</td><td class="num">'+(x.hard||0)+'</td><td class="num">'+(x.hell||0)+'</td><td class="num">'+((x.hard||0)+(x.hell||0))+'</td></tr>').join(''):'<tr><td colspan="5" style="text-align:center;color:#a89a80">아직 기록이 없습니다</td></tr>')+'</table>';
+let rankTab='score';
+async function renderRank(t){ rankTab=t; document.querySelectorAll('#rankPanel .rtabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  const body=$('#rankBody'), note=$('#rankNote'); body.innerHTML='<div class="mine">랭킹을 불러오는 중…</div>';
+  const f=await fb(); if(rankTab!==t)return;
+  try{
+    if(f){ note.textContent='전체 유저 온라인 랭킹 · 같은 유저는 최고 기록만 표시';
+      if(t==='score'){ const L=await hellTop(f), best=myBest(); const rk=best?await hellRankOf(f,best):0; if(rankTab!==t)return;
+        body.innerHTML='<div class="mine">내 최고 기록: <b>'+(best?best.toLocaleString()+'점':'없음')+'</b>'+(myNick()?' · '+escH(myNick()):'')+(best?' · 전체 <b>'+rk+'위</b> 상당':'')+'</div>'+rowsScore(L); }
+      else{ const {F,db,uid}=f; const snap=await F.getDocs(F.query(F.collection(db,'plays'),F.orderBy('total','desc'),F.limit(10))); const L=[]; snap.forEach(d=>L.push({...d.data(),me:d.id===uid}));
+        const md=await F.getDoc(F.doc(db,'plays',uid)), me=md.exists()?md.data():{hard:0,hell:0,total:0};
+        const rk=me.total?(await F.getCountFromServer(F.query(F.collection(db,'plays'),F.where('total','>',me.total)))).data().count+1:0; if(rankTab!==t)return;
+        body.innerHTML='<div class="mine">내 플레이 횟수: 확장 <b>'+(me.hard||0)+'</b> · 헬 <b>'+(me.hell||0)+'</b> · 합계 <b>'+(me.total||0)+'</b>'+(rk?' ('+rk+'위)':'')+'</div>'+rowsPlays(L); }
+      return; }
+  }catch(e){ console.warn('랭킹 조회 실패',e); }
+  // 로컬 대체
+  note.textContent=FB_CFG.projectId?'랭킹 서버에 연결하지 못해 이 브라우저 기록만 표시합니다':'온라인 랭킹 미설정 · 이 브라우저 기록만 표시합니다';
+  if(t==='score'){ const L=hellBoardLocal().slice(0,10).map(x=>({...x,local:!x.fake})), best=myBest();
+    body.innerHTML='<div class="mine">내 최고 기록: <b>'+(best?best.toLocaleString()+'점':'없음')+'</b>'+(myNick()?' · '+escH(myNick()):'')+'</div>'+rowsScore(L); }
+  else{ const p=lsJ('arcPlays',{hard:0,hell:0}), me={n:myNick()||'나',hard:p.hard||0,hell:p.hell||0,me:1}; const L=[...FAKE_PLAYS,...((me.hard+me.hell)?[me]:[])].sort((a,b)=>(b.hard+b.hell)-(a.hard+a.hell)||(a.fake?1:0)-(b.fake?1:0)); const rank=L.indexOf(me)+1;
+    body.innerHTML='<div class="mine">내 플레이 횟수: 확장 <b>'+me.hard+'</b> · 헬 <b>'+me.hell+'</b> · 합계 <b>'+(me.hard+me.hell)+'</b>'+(rank?' ('+rank+'위)':'')+'</div>'+rowsPlays(L.slice(0,10)); } }
 $('#rankBtn').onclick=()=>{ renderRank('score'); $('#rankWrap').classList.add('on'); };
 $('#rankClose').onclick=()=>$('#rankWrap').classList.remove('on');
 $('#rankWrap').onclick=e=>{ if(e.target.id==='rankWrap')$('#rankWrap').classList.remove('on'); };
 document.querySelectorAll('#rankPanel .rtabs button').forEach(b=>b.onclick=()=>renderRank(b.dataset.t));
-function regNick(score,round){ const inp=$('#nickIn'); const n=(inp.value||'').trim().slice(0,12); if(!n)return toast('닉네임을 입력하세요'); lsS('arcNick',n);
-  const mine=lsJ('arcRankHell',[]); mine.push({n,s:score,r:round,d:new Date().toISOString().slice(0,10)}); mine.sort((a,b)=>b.s-a.s); lsS('arcRankHell',mine.slice(0,20));
-  const rank=hellBoard().findIndex(x=>!x.fake&&x.s===score&&x.n===n)+1; $('#nickBox').innerHTML='<b style="color:var(--gold)">랭킹 '+rank+'위로 등재되었습니다!</b>'; }
+let nickBusy=false;
+async function regNick(score,round){ if(nickBusy)return; const inp=$('#nickIn'); const n=(inp.value||'').trim().slice(0,12); if(!n)return toast('닉네임을 입력하세요'); lsS('arcNick',n);
+  const mine=lsJ('arcRankHell',[]); if(!mine.some(x=>x.s===score&&x.r===round&&x.n===n)){ mine.push({n,s:score,r:round,d:new Date().toISOString().slice(0,10)}); mine.sort((a,b)=>b.s-a.s); lsS('arcRankHell',mine.slice(0,20)); }
+  nickBusy=true; $('#nickBox').innerHTML='<span>등록 중…</span>';
+  const f=await fb();
+  try{ if(f){ const {F,db,uid}=f; await F.addDoc(F.collection(db,'hellScores'),{uid,n,s:score,r:round,d:new Date().toISOString().slice(0,10),ts:F.serverTimestamp()});
+      F.setDoc(F.doc(db,'plays',uid),{n},{merge:true}).catch(()=>{});
+      const rk=await hellRankOf(f,score); $('#nickBox').innerHTML='<b style="color:var(--gold)">온라인 랭킹 '+rk+'위로 등재되었습니다!</b>'; nickBusy=false; return; } }
+  catch(e){ console.warn('랭킹 등록 실패',e); }
+  nickBusy=false; const rank=hellBoardLocal().findIndex(x=>!x.fake&&x.s===score&&x.n===n)+1;
+  $('#nickBox').innerHTML='<b style="color:var(--gold)">'+(FB_CFG.projectId?'서버 연결 실패 — ':'')+'이 브라우저 랭킹 '+rank+'위로 저장되었습니다</b>'; }
+// 결과 화면: TOP10 안이면 닉네임 입력칸 표시 (온라인이면 서버 10위 기준)
+async function nickPrompt(sc,round){ const box=$('#nickBox'); if(!box)return;
+  let tenth=0; const f=await fb();
+  try{ if(f){ const L=await hellTop(f); tenth=L.length<10?0:L[9].s; } else tenth=(hellBoardLocal()[9]||{s:0}).s; }catch(e){ tenth=(hellBoardLocal()[9]||{s:0}).s; }
+  if(!$('#nickBox'))return;
+  if(sc>0&&sc>tenth){ box.className='nickReg'; box.innerHTML='<span>TOP10 진입!</span><input id="nickIn" maxlength="12" placeholder="닉네임" value="'+escH(myNick())+'"><button onclick="regNick('+sc+','+round+')">랭킹 등록</button>'; }
+  else box.innerHTML='<div style="margin-top:8px;font-size:12px;color:#a89a80">'+(f?'온라인 ':'')+'TOP10 진입 점수: '+(tenth+1).toLocaleString()+'점</div>'; }
 function hellRecord(){
   if(!HELL())return '';
   let best=[]; try{ best=JSON.parse(localStorage.getItem('arcHellScores')||'[]'); }catch(e){}
   best.push({s:S.score||0,r:S.round,d:new Date().toISOString().slice(0,10)}); best.sort((a,b)=>b.s-a.s); best=best.slice(0,5);
   try{ localStorage.setItem('arcHellScores',JSON.stringify(best)); }catch(e){}
-  const sc=S.score||0, tenth=(hellBoard()[9]||{s:0}).s, can=sc>0&&sc>tenth;
-  const reg=can?'<div id="nickBox" class="nickReg"><span>TOP10 진입!</span><input id="nickIn" maxlength="12" placeholder="닉네임" value="'+myNick().replace(/"/g,'')+'"><button onclick="regNick('+sc+','+S.round+')">랭킹 등록</button></div>':'<div style="margin-top:8px;font-size:12px;color:#a89a80">TOP10 진입 점수: '+(tenth+1).toLocaleString()+'점</div>';
-  return '<div class="hellScore">'+reg+'<b>최종 점수 '+(S.score||0).toLocaleString()+'점</b><ol>'+best.map(x=>'<li>'+x.s.toLocaleString()+'점 · '+x.r+'라운드 · '+x.d+'</li>').join('')+'</ol></div>';
+  const sc=S.score||0; setTimeout(()=>nickPrompt(sc,S.round),0);
+  return '<div class="hellScore"><div id="nickBox" style="font-size:12px;color:#a89a80">랭킹 확인 중…</div><b>최종 점수 '+sc.toLocaleString()+'점</b><ol>'+best.map(x=>'<li>'+x.s.toLocaleString()+'점 · '+x.r+'라운드 · '+x.d+'</li>').join('')+'</ol></div>';
 }
 function gameOver(title,txt){
   { const d=readSave(); if(d&&d.S.runId===S.runId){ try{localStorage.removeItem(SAVE_KEY);}catch(e){} } }

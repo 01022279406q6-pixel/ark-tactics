@@ -1,0 +1,41 @@
+rules_version = '2';
+// Ark Tactics 온라인 랭킹용 Firestore 보안 규칙
+// Firebase 콘솔 → Firestore Database → 규칙 탭에 그대로 붙여 넣고 [게시]
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 헬 모드 점수: 누구나 읽기, 로그인(익명)한 본인 명의로만 새 기록 추가, 수정·삭제 금지
+    match /hellScores/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'n', 's', 'r', 'd', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.n is string
+        && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 12
+        && request.resource.data.s is int
+        && request.resource.data.s > 0 && request.resource.data.s < 1000000
+        && request.resource.data.r is int
+        && request.resource.data.r >= 1 && request.resource.data.r <= 40
+        && request.resource.data.d is string && request.resource.data.d.size() <= 10
+        && request.resource.data.ts == request.time;
+      allow update, delete: if false;
+    }
+
+    // 플레이 횟수: 문서 ID = 익명 로그인 uid. 본인 문서만, 한 번에 1회씩만 증가
+    match /plays/{uid} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'hard', 'hell', 'total', 'ts'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12
+        && request.resource.data.total == 1
+        && request.resource.data.hard + request.resource.data.hell == 1;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'hard', 'hell', 'total', 'ts'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 12
+        && request.resource.data.hard + request.resource.data.hell == request.resource.data.total
+        && (request.resource.data.total == resource.data.total
+            || request.resource.data.total == resource.data.total + 1);
+      allow delete: if false;
+    }
+  }
+}
